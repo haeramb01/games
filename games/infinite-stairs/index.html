@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<title>무한의 계단</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0e0a1c; }
+  a { color: #ff8fce; }
+  a:hover { color: #ffd23f; }
+  @keyframes idlebob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+  @keyframes blinktext { 0%,49% { opacity: 1; } 50%,100% { opacity: 0.15; } }
+  @keyframes overshake { 0%,100% { transform: translate(0,0); } 25% { transform: translate(-3px,2px); } 75% { transform: translate(3px,-2px); } }
+  @keyframes scan { from { background-position: 0 0; } to { background-position: 0 6px; } }
+</style>
+</helmet>
+<div style="display:flex; justify-content:center; align-items:center; min-height:100vh; padding:24px; background:radial-gradient(circle at 50% 0%, #241a44 0%, #0e0a1c 70%); font-family:'DotGothic16', monospace;">
+  <div style="position:relative; width:460px; padding:16px; border-radius:26px; background:linear-gradient(#2a2050,#171030); box-shadow:0 0 0 4px #0b0718, 0 18px 50px rgba(0,0,0,.6), inset 0 2px 0 rgba(255,255,255,.08);">
+    <div style="display:flex; justify-content:space-between; align-items:center; padding:0 8px 12px;">
+      <div style="display:flex; gap:6px; align-items:center;">
+        <div style="width:12px;height:12px;border-radius:50%;background:#ff4d8d;box-shadow:0 0 8px #ff4d8d;"></div>
+        <span style="color:#8a7fb8; font-size:11px; letter-spacing:1px;">HAERAMBOOKS</span>
+      </div>
+    </div>
+
+    <div style="position:relative; width:428px; height:760px; margin:0 auto; border-radius:14px; overflow:hidden; background:#160f2e; box-shadow:inset 0 0 0 3px #0b0718;">
+      <canvas data-game="stairs" ref="{{ canvasRef }}" width="428" height="760" style="display:block; width:100%; height:100%; image-rendering:pixelated;"></canvas>
+
+      <sc-if value="{{ scanlines }}" hint-placeholder-val="{{ true }}">
+        <div style="position:absolute; inset:0; pointer-events:none; background:repeating-linear-gradient(0deg, rgba(0,0,0,.16) 0 2px, transparent 2px 4px); mix-blend-mode:multiply;"></div>
+      </sc-if>
+
+      <!-- PLAYING tap zones -->
+      <sc-if value="{{ playing }}" hint-placeholder-val="{{ true }}">
+        <div style="position:absolute; inset:0; display:flex;">
+          <div onClick="{{ tapTurn }}" style="flex:1; cursor:pointer;"></div>
+          <div onClick="{{ tapForward }}" style="flex:1; cursor:pointer;"></div>
+        </div>
+        <div style="position:absolute; bottom:14px; left:0; right:0; display:flex; justify-content:space-between; padding:0 20px; pointer-events:none;">
+          <span style="font-size:11px; color:#ff8fce; background:rgba(11,7,24,.7); padding:5px 8px; border-radius:6px;">← 왼쪽 계단</span>
+          <span style="font-size:11px; color:#ffd23f; background:rgba(11,7,24,.7); padding:5px 8px; border-radius:6px;">오른쪽 계단 →</span>
+        </div>
+      </sc-if>
+
+      <!-- TITLE -->
+      <sc-if value="{{ showTitle }}" hint-placeholder-val="{{ true }}">
+        <div style="position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; background:linear-gradient(180deg, rgba(22,15,46,.55), rgba(22,15,46,.9));">
+          <img src="uploads/title.png" alt="무한의 계단" style="width:260px; image-rendering:pixelated; filter:drop-shadow(3px 5px 0 rgba(0,0,0,.35));" />
+          <img src="{{ frontImg }}" alt="캐릭터" style="width:104px; image-rendering:pixelated; animation:idlebob 1.6s ease-in-out infinite; filter:drop-shadow(0 8px 0 rgba(0,0,0,.35));" />
+
+          <div style="display:flex; flex-direction:column; align-items:center; gap:8px;">
+            <div style="font-size:13px; color:#cfc4f0;">캐릭터 선택 : <span style="color:#ffd23f;">{{ charLabel }}</span></div>
+            <div style="display:flex; gap:10px;">
+              <div onClick="{{ pickPink }}" style="cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:4px; background:#221845; border:3px solid #ff8fce; border-radius:12px; padding:6px 10px; position:relative;">
+                <sc-if value="{{ isPink }}" hint-placeholder-val="{{ true }}">
+                  <div style="position:absolute; top:2px; right:2px; font-size:9px; color:#0e0a1c; background:#ffd23f; border-radius:5px; padding:2px 5px;">✓</div>
+                </sc-if>
+                <img src="sprites/front.png" alt="핑크 캐릭터" style="width:52px; image-rendering:pixelated;" />
+                <div style="font-size:11px; color:#cfc4f0;">핑크</div>
+              </div>
+              <div onClick="{{ pickBlue }}" style="cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:4px; background:#221845; border:3px solid #6fc3ff; border-radius:12px; padding:6px 10px; position:relative;">
+                <sc-if value="{{ isBlue }}" hint-placeholder-val="{{ false }}">
+                  <div style="position:absolute; top:2px; right:2px; font-size:9px; color:#0e0a1c; background:#ffd23f; border-radius:5px; padding:2px 5px;">✓</div>
+                </sc-if>
+                <img src="sprites/front_blue.png" alt="하늘색 캐릭터" style="width:52px; image-rendering:pixelated;" />
+                <div style="font-size:11px; color:#cfc4f0;">블루</div>
+              </div>
+            </div>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:11px; align-items:center; width:230px;">
+            <button onClick="{{ start }}" style="width:100%; cursor:pointer; font-family:'Galmuri11','DotGothic16',monospace; font-size:16px; color:#0e0a1c; background:#ffd23f; border:none; border-radius:10px; padding:13px; box-shadow:0 5px 0 #b8891c;">▶ 시작 &nbsp;[Space]</button>
+            <button onClick="{{ openTutorial }}" style="width:100%; cursor:pointer; font-family:'Galmuri11','DotGothic16',monospace; font-size:14px; color:#fff; background:#3a2a6b; border:none; border-radius:10px; padding:11px; box-shadow:0 5px 0 #1f1540;">조작법 &nbsp;[T]</button>
+          </div>
+          <div style="font-size:13px; color:#8a7fb8;">🏆 최고 기록 &nbsp;<span style="color:#ffd23f;">{{ best }}</span> 계단</div>
+          <div style="font-size:11px; color:#8a7fb8; animation:blinktext 1.2s steps(1) infinite;">PRESS SPACE TO START</div>
+        </div>
+      </sc-if>
+
+      <!-- TUTORIAL -->
+      <sc-if value="{{ showTutorial }}" hint-placeholder-val="{{ true }}">
+        <div style="position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:22px; padding:26px; background:rgba(22,15,46,.94);">
+          <div style="font-family:'Galmuri14','Galmuri11',monospace; font-size:30px; color:#ffd23f; letter-spacing:2px; text-shadow:3px 3px 0 #b8891c;">조작법</div>
+          <div style="display:flex; flex-direction:column; gap:16px; width:100%;">
+            <div style="display:flex; align-items:center; gap:16px; background:#221845; border:3px solid #3a2a6b; border-radius:12px; padding:16px;">
+              <div style="min-width:96px; text-align:center; font-family:'Galmuri11','DotGothic16',monospace; font-size:15px; color:#0e0a1c; background:#ffd23f; border-radius:8px; padding:10px 6px;">→<br/>RIGHT</div>
+              <div><div style="font-size:16px; color:#ffd23f; margin-bottom:5px;">오른쪽 계단</div><div style="font-size:13px; color:#cfc4f0; line-height:1.5;">다음 계단이 오른쪽 위로<br/>나 있으면 → 를 누르세요.</div></div>
+            </div>
+            <div style="display:flex; align-items:center; gap:16px; background:#221845; border:3px solid #3a2a6b; border-radius:12px; padding:16px;">
+              <div style="min-width:96px; text-align:center; font-family:'Galmuri11','DotGothic16',monospace; font-size:15px; color:#fff; background:#ff4d8d; border-radius:8px; padding:10px 6px;">←<br/>LEFT</div>
+              <div><div style="font-size:16px; color:#ff8fce; margin-bottom:5px;">왼쪽 계단</div><div style="font-size:13px; color:#cfc4f0; line-height:1.5;">다음 계단이 왼쪽 위로<br/>나 있으면 ← 를 누르세요.</div></div>
+            </div>
+          </div>
+          <div style="font-size:12px; color:#8a7fb8; text-align:center; line-height:1.6;">다음 계단이 나 있는 방향으로<br/>← / → 를 누르세요. 틀리거나 시간이 다하면 <span style="color:#ff4d8d;">낙하!</span></div>
+          <div style="display:flex; gap:10px; width:100%;">
+            <button onClick="{{ toTitle }}" style="flex:1; cursor:pointer; font-family:'Galmuri11','DotGothic16',monospace; font-size:13px; color:#fff; background:#3a2a6b; border:none; border-radius:10px; padding:12px; box-shadow:0 5px 0 #1f1540;">← 타이틀</button>
+            <button onClick="{{ start }}" style="flex:2; cursor:pointer; font-family:'Galmuri11','DotGothic16',monospace; font-size:15px; color:#0e0a1c; background:#ffd23f; border:none; border-radius:10px; padding:12px; box-shadow:0 5px 0 #b8891c;">▶ 시작 [Space]</button>
+          </div>
+        </div>
+      </sc-if>
+
+      <!-- GAME OVER -->
+      <sc-if value="{{ showGameover }}" hint-placeholder-val="{{ true }}">
+        <div style="position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px; background:rgba(22,15,46,.92);">
+          <div style="font-family:'Galmuri14','Galmuri11',monospace; font-size:42px; color:#ff4d8d; letter-spacing:2px; text-shadow:4px 4px 0 #7a1f52; animation:overshake .5s steps(2) 2;">GAME OVER</div>
+          <img src="{{ dizzyImg }}" alt="게임오버" style="width:110px; image-rendering:pixelated; filter:drop-shadow(0 8px 0 rgba(0,0,0,.35));" />
+          <div style="text-align:center; line-height:1.4;">
+            <div style="font-size:14px; color:#8a7fb8;">오른 계단</div>
+            <div style="font-family:'Galmuri14','Galmuri11',monospace; font-size:52px; color:#ffd23f; text-shadow:3px 3px 0 #b8891c;">{{ score }}</div>
+          </div>
+          <sc-if value="{{ newRecord }}" hint-placeholder-val="{{ false }}">
+            <div style="font-size:14px; color:#0e0a1c; background:#ffd23f; padding:6px 14px; border-radius:20px; animation:blinktext .8s steps(1) infinite;">★ 신기록! ★</div>
+          </sc-if>
+          <div style="font-size:13px; color:#8a7fb8;">🏆 최고 <span style="color:#ffd23f;">{{ best }}</span> 계단</div>
+
+          <sc-if value="{{ !nameSaved }}" hint-placeholder-val="{{ true }}">
+            <div style="display:flex; gap:8px; width:250px;">
+              <input type="text" value="{{ nameInput }}" onChange="{{ onNameChange }}" onKeyDown="{{ onNameKeyDown }}" maxLength="10" placeholder="이름을 입력하세요" style="flex:1; font-family:'Galmuri11','DotGothic16',monospace; font-size:13px; color:#fff; background:#221845; border:2px solid #3a2a6b; border-radius:8px; padding:9px 10px; outline:none;" />
+              <button onClick="{{ saveScore }}" style="cursor:pointer; font-family:'Galmuri11','DotGothic16',monospace; font-size:13px; color:#0e0a1c; background:#5be08a; border:none; border-radius:8px; padding:9px 14px; box-shadow:0 3px 0 #2f8f5a;">저장</button>
+            </div>
+          </sc-if>
+          <sc-if value="{{ nameSaved }}" hint-placeholder-val="{{ false }}">
+            <div style="font-size:12px; color:#5be08a;">✔ 기록이 저장되었습니다</div>
+          </sc-if>
+
+          <div style="width:250px; background:#160f2e; border:2px solid #3a2a6b; border-radius:10px; padding:10px 14px;">
+            <div style="font-size:12px; color:#ffd23f; margin-bottom:6px;">🥇 랭킹 TOP 5</div>
+            <sc-if value="{{ !leaderboard.length }}" hint-placeholder-val="{{ false }}">
+              <div style="font-size:12px; color:#8a7fb8;">아직 기록이 없습니다</div>
+            </sc-if>
+            <sc-for list="{{ leaderboard }}" as="entry">
+              <div style="display:flex; justify-content:space-between; font-size:12px; color:#cfc4f0; padding:3px 0;">
+                <span>{{ entry.rank }}. {{ entry.name }}</span>
+                <span style="color:#ffd23f;">{{ entry.score }}</span>
+              </div>
+            </sc-for>
+          </div>
+
+          <div style="display:flex; gap:10px; width:250px; margin-top:4px;">
+            <button onClick="{{ toTitle }}" style="flex:1; cursor:pointer; font-family:'Galmuri11','DotGothic16',monospace; font-size:13px; color:#fff; background:#3a2a6b; border:none; border-radius:10px; padding:12px; box-shadow:0 5px 0 #1f1540;">타이틀 [T]</button>
+            <button onClick="{{ restart }}" style="flex:1.4; cursor:pointer; font-family:'Galmuri11','DotGothic16',monospace; font-size:15px; color:#0e0a1c; background:#ffd23f; border:none; border-radius:10px; padding:12px; box-shadow:0 5px 0 #b8891c;">다시하기 [R]</button>
+          </div>
+        </div>
+      </sc-if>
+
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:492,&quot;height&quot;:872},&quot;difficulty&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;쉬움&quot;,&quot;보통&quot;,&quot;어려움&quot;],&quot;default&quot;:&quot;보통&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;게임&quot;},&quot;scanlines&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;모양&quot;}}">
+class Component extends DCLogic {
+  state = { screen: 'title', score: 0, best: 0, newRecord: false, leaderboard: [], nameInput: '', nameSaved: false, selectedChar: 'pink' };
+
+  // Google Apps Script 웹앱 URL (전역 랭킹 API)
+  LEADERBOARD_API = 'https://script.google.com/macros/s/AKfycby2wZhBf1_mAfpRu58SQYlVxtE2UjLSMYumhzlfL3hvrEFDjdi-rapeVJF5x0vfqBS6/exec';
+
+  constructor(props){
+    super(props);
+    this.canvasRef = React.createRef();
+    this.imgs = {};
+    this.g = null;
+    this._raf = null;
+    this._last = 0;
+  }
+
+  diffCfg(){
+    const d = this.props.difficulty || '보통';
+    if (d === '쉬움')   return { D0: 7,  g: 1.028, Dmax: 55, R: 26 };
+    if (d === '어려움') return { D0: 14, g: 1.048, Dmax: 80, R: 20 };
+    return { D0: 10, g: 1.035, Dmax: 70, R: 22 };
+  }
+
+  componentDidMount(){
+    // load the retro Korean bitmap fonts (Galmuri) via FontFace — reliable on hot-reload
+    if (window.FontFace && !window.__galmuriLoaded){
+      window.__galmuriLoaded = true;
+      const faces = [
+        ['Galmuri11', 'https://cdn.jsdelivr.net/gh/fonts-archive/Galmuri11/Galmuri11-Regular.woff2'],
+        ['Galmuri14', 'https://cdn.jsdelivr.net/gh/projectnoonnu/2506-1@1.0/Galmuri14.woff2'],
+      ];
+      faces.forEach(([fam, url]) => {
+        const ff = new FontFace(fam, "url("+url+") format('woff2')");
+        ff.load().then(f => { document.fonts.add(f); this._fontReady = true; }).catch(()=>{});
+      });
+    }
+
+    let best = 0;
+    try { best = parseInt(localStorage.getItem('stairs_best') || '0', 10) || 0; } catch(e){}
+    let leaderboard = [];
+    try { leaderboard = JSON.parse(localStorage.getItem('stairs_leaderboard') || '[]'); if (!Array.isArray(leaderboard)) leaderboard = []; } catch(e){ leaderboard = []; }
+    this.setState({ best, leaderboard });
+    this.fetchLeaderboard();
+
+    const load = (k, src) => { const im = new Image(); im.src = src; this.imgs[k] = im; };
+    load('front', 'sprites/front.png');
+    load('side',  'sprites/side.png');
+    load('dizzy', 'sprites/dizzy.png');
+    load('frontBlue', 'sprites/front_blue.png');
+    load('sideBlue',  'sprites/side_blue.png');
+    load('dizzyBlue', 'sprites/dizzy_blue.png');
+    load('cloud', 'sprites/cloud.png');
+    load('bgFull',  'uploads/bg_full.png');   // 숲→하늘→우주 이어붙인 긴 배경
+    load('bgSpace', 'uploads/bg_space.png');  // 우주 구간 이후 반복될 타일
+
+    this.newGame(false);
+    if (typeof window !== 'undefined') window.__stairs = this;
+    window.addEventListener('keydown', this.onKey);
+    this._last = performance.now();
+    this._raf = requestAnimationFrame(this.loop);
+
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(()=>{ this._fontReady = true; });
+  }
+
+  componentWillUnmount(){
+    window.removeEventListener('keydown', this.onKey);
+    if (this._raf) cancelAnimationFrame(this._raf);
+  }
+
+  // ---- world / procedural generation ----
+  newGame(play){
+    const cfg = this.diffCfg();
+    const g = {
+      dir: ['R'], col: [0], current: 0,
+      camCol: 0, camRow: 0,
+      facing: 'R',
+      time: 100, timeMax: 100,
+      combo: 0, score: 0,
+      pstate: 'idle',   // idle | forward | turn | fall
+      moveT: 0, fallT: 0, fallVy: 0, hopFrom: 0,
+      shake: 0,
+      cfg,
+    };
+    this.ensure(g, 40);
+    this.g = g;
+    if (play) { this.setState({ screen: 'playing' }); }
+  }
+
+  ensure(g, ahead){
+    while (g.dir.length < g.current + ahead){
+      const i = g.dir.length;
+      const prev = g.dir[i-1];
+      const nd = Math.random() < 0.5 ? prev : (prev === 'R' ? 'L' : 'R');
+      g.dir.push(nd);
+      g.col.push(g.col[i-1] + (nd === 'R' ? 1 : -1));
+    }
+  }
+
+  // ---- input / FSM ----
+  step(dir){ // dir: 'L' | 'R'  (absolute direction of the next stair)
+    const g = this.g;
+    if (!g || this.state.screen !== 'playing' || g.pstate === 'fall') return;
+    const next = g.current + 1;
+    if (dir !== g.dir[next]){ this.fall(); return; } // wrong direction -> fall
+    const needTurn = g.dir[next] !== g.facing;
+    g.current = next;
+    g.facing = g.dir[g.current];
+    g.combo += 1; g.score += 1;
+    g.time = Math.min(g.timeMax, g.time + g.cfg.R);
+    g.pstate = needTurn ? 'turn' : 'forward';
+    g.moveT = 0; g.hopFrom = performance.now();
+    this.ensure(g, 40);
+  }
+
+  fall(){
+    const g = this.g;
+    if (!g || g.pstate === 'fall') return;
+    g.pstate = 'fall'; g.fallT = 0; g.fallVy = -260; g.shake = 1;
+    this._fallStart = performance.now();
+  }
+
+  finishGameover(){
+    const g = this.g;
+    const best = Math.max(this.state.best, g.score);
+    const rec = g.score > this.state.best && g.score > 0;
+    try { localStorage.setItem('stairs_best', String(best)); } catch(e){}
+    this.setState({ screen: 'gameover', score: g.score, best, newRecord: rec, nameInput: '', nameSaved: false });
+  }
+
+  onKey = (e) => {
+    const s = this.state.screen;
+    const k = e.key;
+    if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+    if (s === 'playing'){
+      if (k === 'ArrowRight' || k === 'd' || k === 'D'){ e.preventDefault(); this.step('R'); }
+      else if (k === 'ArrowLeft' || k === 'a' || k === 'A'){ e.preventDefault(); this.step('L'); }
+      else if (k === ' ' || k === 'Spacebar'){ e.preventDefault(); this.step(this.g.facing); }
+    } else if (s === 'title'){
+      if (k === ' ' || k === 'Enter'){ e.preventDefault(); this.start(); }
+      else if (k === 't' || k === 'T'){ this.openTutorial(); }
+    } else if (s === 'tutorial'){
+      if (k === ' ' || k === 'Enter'){ e.preventDefault(); this.start(); }
+      else if (k === 't' || k === 'T'){ this.toTitle(); }
+    } else if (s === 'gameover'){
+      if (k === 'r' || k === 'R' || k === ' ' || k === 'Enter'){ e.preventDefault(); this.start(); }
+      else if (k === 't' || k === 'T'){ this.toTitle(); }
+    }
+  };
+
+  start = () => { this.newGame(true); };
+  restart = () => { this.newGame(true); };
+  openTutorial = () => this.setState({ screen: 'tutorial' });
+  pickPink = () => this.setState({ selectedChar: 'pink' });
+  pickBlue = () => this.setState({ selectedChar: 'blue' });
+  toTitle = () => this.setState({ screen: 'title' });
+  tapForward = () => this.step('R');
+  tapTurn = () => this.step('L');
+
+  onNameChange = (e) => this.setState({ nameInput: e.target.value.slice(0, 10) });
+
+  onNameKeyDown = (e) => {
+    if (e.key === 'Enter'){ e.preventDefault(); this.saveScore(); }
+  };
+
+  fetchLeaderboard = () => {
+    fetch(this.LEADERBOARD_API)
+      .then(r => r.json())
+      .then(data => {
+        if (data && data.ok && Array.isArray(data.leaderboard)){
+          this.setState({ leaderboard: data.leaderboard });
+          try { localStorage.setItem('stairs_leaderboard', JSON.stringify(data.leaderboard)); } catch(e){}
+        }
+      })
+      .catch(() => { /* 오프라인이면 로컬 캐시(localStorage) 그대로 사용 */ });
+  };
+
+  saveScore = () => {
+    if (this.state.nameSaved) return;
+    const name = (this.state.nameInput || '').trim() || '익명';
+    const score = this.state.score;
+
+    // 우선 화면에 낙관적으로 반영 (서버 응답 오기 전에도 보이도록)
+    let board = Array.isArray(this.state.leaderboard) ? this.state.leaderboard.slice() : [];
+    board.push({ name, score });
+    board.sort((a, b) => b.score - a.score);
+    board = board.slice(0, 5);
+    try { localStorage.setItem('stairs_leaderboard', JSON.stringify(board)); } catch(e){}
+    this.setState({ leaderboard: board, nameSaved: true });
+
+    // 서버(구글 스프레드시트)에 실제 저장
+    fetch(this.LEADERBOARD_API, {
+      method: 'POST',
+      body: JSON.stringify({ name, score }),
+    })
+      .then(r => r.json())
+      .then(data => {
+        if (data && data.ok && Array.isArray(data.leaderboard)){
+          this.setState({ leaderboard: data.leaderboard });
+          try { localStorage.setItem('stairs_leaderboard', JSON.stringify(data.leaderboard)); } catch(e){}
+        }
+      })
+      .catch(() => { /* 전송 실패 시에도 로컬에는 이미 반영되어 있음 */ });
+  };
+
+  // ---- main loop ----
+  loop = (ts) => {
+    const dt = Math.min(0.05, (ts - this._last) / 1000);
+    this._last = ts;
+    const g = this.g;
+    if (g){
+      if (this.state.screen === 'playing' && g.pstate !== 'fall'){
+        const drain = Math.min(g.cfg.D0 * Math.pow(g.cfg.g, g.combo), g.cfg.Dmax);
+        g.time -= drain * dt;
+        if (g.time <= 0){ g.time = 0; this.fall(); }
+      }
+      // camera easing
+      const tCol = g.col[g.current], tRow = g.current;
+      const f = 1 - Math.pow(0.0009, dt);
+      g.camCol += (tCol - g.camCol) * f;
+      g.camRow += (tRow - g.camRow) * f;
+      // state timers
+      if (g.pstate === 'forward' || g.pstate === 'turn'){
+        g.moveT += dt; if (g.moveT > 0.22) g.pstate = 'idle';
+      }
+      if (g.pstate === 'fall'){
+        g.fallT += dt; g.fallVy += 900 * dt;
+        g.shake = Math.max(0, g.shake - dt*3);
+        if (g.fallT > 0.75 && this.state.screen === 'playing') this.finishGameover();
+      }
+    }
+    this.draw();
+    this._raf = requestAnimationFrame(this.loop);
+  };
+
+  darken(hex, m){
+    const n = parseInt(hex.slice(1),16);
+    let r=(n>>16)&255,gg=(n>>8)&255,b=n&255;
+    r=Math.round(r*m); gg=Math.round(gg*m); b=Math.round(b*m);
+    return 'rgb('+r+','+gg+','+b+')';
+  }
+
+  getCanvas(){
+    if (this.canvasRef && this.canvasRef.current) return this.canvasRef.current;
+    if (this._cv && this._cv.isConnected) return this._cv;
+    this._cv = document.querySelector('canvas[data-game="stairs"]') || document.querySelector('canvas');
+    return this._cv;
+  }
+
+  draw(){
+    const cv = this.getCanvas(); if (!cv) return;
+    const ctx = cv.getContext('2d');
+    const W = 428, H = 760;
+    const g = this.g;
+
+    const now = performance.now()/1000;
+
+    // ---- scrolling background: one continuous stitched image (land -> sky -> space), then it settles/freezes in space ----
+    const fullH = Math.round(W * 8000 / 1488);  // 이어붙인 긴 배경의 스케일된 높이
+    const tileH = Math.round(W * 2752 / 1536);  // 우주 정지 화면의 스케일된 높이
+    const totalRows = 100;                      // 긴 배경 전체를 다 오르는 데 걸리는 계단 수 (배경 1개당 50계단)
+    const camRow = g ? g.camRow : 0;
+
+    const bgFull = this.imgs.bgFull, spaceTile = this.imgs.bgSpace;
+    let progress = camRow / totalRows;
+    if (progress < 0) progress = 0;
+    if (progress > 1) progress = 1;
+    const drawY = (H - fullH) * (1 - progress);
+
+    const drawn = (im, y, h) => { if (im && im.complete && im.naturalWidth) ctx.drawImage(im, 0, Math.round(y), W, h != null ? h : fullH); };
+    // fallback fill so nothing flashes white before load
+    ctx.fillStyle = '#1a2a5c'; ctx.fillRect(0,0,W,H);
+    ctx.imageSmoothingEnabled = false; // 픽셀아트 유지 + 이어붙임 경계 블렌딩 방지
+    drawn(bgFull, drawY, fullH + 1);
+
+    // 긴 배경을 다 오른 뒤에는 우주 이미지로 자연스럽게 고정 (계속 스크롤하면 어지러우므로 정지)
+    if (camRow >= totalRows){
+      drawn(spaceTile, 0, tileH + 1);
+    }
+
+    if (!g){ return; }
+
+    ctx.save();
+    let shx=0, shy=0;
+    if (g.shake>0){ shx=(Math.random()-0.5)*10*g.shake; shy=(Math.random()-0.5)*10*g.shake; }
+    ctx.translate(shx, shy);
+
+    const anchorX = 214, anchorY = 520;
+    const stepRun = 84, stepRise = 70;
+    const cloud = this.imgs.cloud;
+    const cloudW = 80; // < stepRun so neighbouring clouds never overlap horizontally
+    const cloudH = cloud && cloud.naturalWidth ? Math.round(cloudW * cloud.naturalHeight / cloud.naturalWidth) : 28;
+    const standInset = Math.round(cloudH * 0.34); // feet rest just below the cloud's top edge
+
+    const sx = (i) => Math.round(anchorX + (g.col[i] - g.camCol) * stepRun);
+    const sy = (i) => Math.round(anchorY + (g.camRow - i) * stepRise); // top of cloud
+
+    // draw range (far/high first)
+    const lo = Math.max(0, g.current - 3);
+    const hi = g.current + 15;
+    this.ensure(g, 20);
+    for (let i = hi; i >= lo; i--){
+      const x = sx(i), y = sy(i);
+      if (y < -80 || y > H + 80) continue;
+      if (cloud && cloud.complete && cloud.naturalWidth){
+        ctx.imageSmoothingEnabled = false;
+        ctx.save();
+        ctx.globalAlpha = i === g.current + 0 ? 1 : 0.98;
+        ctx.drawImage(cloud, Math.round(x - cloudW/2), y, cloudW, cloudH);
+        ctx.restore();
+      } else {
+        ctx.fillStyle = '#eaf4ff'; ctx.strokeStyle = '#2b3f7a'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.ellipse(x, y+cloudH/2, cloudW/2, cloudH/2, 0, 0, Math.PI*2);
+        ctx.fill(); ctx.stroke();
+      }
+    }
+
+    // character
+    const isFall = g.pstate === 'fall';
+    let cx = sx(g.current);
+    let feetY = sy(g.current) + standInset;
+    // hop arc
+    if (g.pstate === 'forward' || g.pstate === 'turn'){
+      const p = Math.min(1, g.moveT / 0.22);
+      feetY -= Math.sin(p * Math.PI) * 16;
+    }
+    let rot = 0, alpha = 1;
+    const isBlue = this.state.selectedChar === 'blue';
+    let img = isBlue ? this.imgs.sideBlue : this.imgs.side;
+    if (isFall){
+      img = isBlue ? this.imgs.dizzyBlue : this.imgs.dizzy;
+      feetY += g.fallVy * g.fallT * 0.5 + 0.5 * 900 * g.fallT * g.fallT * 0.5;
+      rot = g.fallT * 3.2;
+      alpha = Math.max(0, 1 - g.fallT*0.6);
+    }
+
+    if (img && img.complete && img.naturalWidth){
+      const h = isFall ? 92 : 96;
+      const w = h * (img.naturalWidth / img.naturalHeight);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.imageSmoothingEnabled = false;
+      ctx.translate(cx, feetY);
+      ctx.rotate(rot);
+      if (!isFall && g.facing === 'L') ctx.scale(-1,1);
+      // shadow
+      if (!isFall){ ctx.fillStyle='rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(0,-2,w*0.32,7,0,0,Math.PI*2); ctx.fill(); }
+      ctx.drawImage(img, -w/2, -h, w, h);
+      ctx.restore();
+    }
+
+    ctx.restore(); // shake
+
+    // ---- HUD (playing only) ----
+    if (this.state.screen === 'playing'){
+      const ratio = g.time / g.timeMax;
+      // time bar
+      const bx=26, by=28, bwid=W-52, bh=24;
+      ctx.fillStyle = '#0b0718'; this.rr(ctx, bx-3, by-3, bwid+6, bh+6, 7); ctx.fill();
+      ctx.fillStyle = '#241a44'; this.rr(ctx, bx, by, bwid, bh, 5); ctx.fill();
+      let barCol = '#5be08a';
+      if (ratio < 0.25) barCol = '#ff4d8d'; else if (ratio < 0.5) barCol = '#ffd23f';
+      const fillw = Math.max(0, bwid * ratio);
+      ctx.fillStyle = barCol; this.rr(ctx, bx, by, fillw, bh, 5); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.3)'; ctx.fillRect(bx, by+3, fillw, 3);
+      // segment ticks
+      ctx.strokeStyle = 'rgba(11,7,24,.5)'; ctx.lineWidth = 2;
+      for (let s=1;s<10;s++){ const tx = bx + bwid*s/10; ctx.beginPath(); ctx.moveTo(tx,by); ctx.lineTo(tx,by+bh); ctx.stroke(); }
+      // labels
+      ctx.textBaseline = 'alphabetic';
+      ctx.font = "15px 'Galmuri11', monospace";
+      ctx.fillStyle = '#8a7fb8'; ctx.textAlign='left';
+      ctx.fillText('TIME', bx+2, by-8);
+      // score + combo
+      ctx.textAlign='left';
+      ctx.font = "26px 'Galmuri14','Galmuri11', monospace";
+      ctx.fillStyle = '#ffd23f';
+      ctx.fillText(String(g.score), bx, by+bh+34);
+      ctx.font = "13px 'Galmuri11', monospace";
+      ctx.fillStyle = '#8a7fb8';
+      ctx.fillText('계단', bx + ctx.measureText(String(g.score)).width + 34, by+bh+34);
+      // combo
+      ctx.textAlign='right';
+      ctx.font = "20px 'Galmuri14','Galmuri11', monospace";
+      ctx.fillStyle = ratio<0.25 ? '#ff4d8d' : '#ff8fce';
+      ctx.fillText('콤보 x'+g.combo, W-26, by+bh+32);
+
+      // low time vignette
+      if (ratio < 0.25){
+        const pulse = 0.25 + 0.25*Math.sin(now*10);
+        ctx.strokeStyle = 'rgba(255,77,141,'+pulse.toFixed(2)+')';
+        ctx.lineWidth = 12; ctx.strokeRect(6,6,W-12,H-12);
+      }
+    }
+  }
+
+  rr(ctx,x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+
+  renderVals(){
+    const s = this.state;
+    const cfg = this.diffCfg();
+    return {
+      canvasRef: this.canvasRef,
+      scanlines: this.props.scanlines !== false,
+      showTitle: s.screen === 'title',
+      showTutorial: s.screen === 'tutorial',
+      showGameover: s.screen === 'gameover',
+      playing: s.screen === 'playing',
+      score: s.score,
+      best: s.best,
+      newRecord: s.newRecord,
+      leaderboard: (s.leaderboard || []).map((entry, i) => ({ ...entry, rank: i + 1 })),
+      nameInput: s.nameInput,
+      nameSaved: s.nameSaved,
+      d0: cfg.D0, growth: cfg.g, dmax: cfg.Dmax, refill: cfg.R,
+      start: this.start, restart: this.restart,
+      openTutorial: this.openTutorial, toTitle: this.toTitle,
+      pickPink: this.pickPink, pickBlue: this.pickBlue,
+      selectedChar: s.selectedChar,
+      isPink: s.selectedChar === 'pink',
+      isBlue: s.selectedChar === 'blue',
+      charLabel: s.selectedChar === 'blue' ? '블루' : '핑크',
+      frontImg: s.selectedChar === 'blue' ? 'sprites/front_blue.png' : 'sprites/front.png',
+      dizzyImg: s.selectedChar === 'blue' ? 'sprites/dizzy_blue.png' : 'sprites/dizzy.png',
+      tapForward: this.tapForward, tapTurn: this.tapTurn,
+      onNameChange: this.onNameChange, onNameKeyDown: this.onNameKeyDown, saveScore: this.saveScore,
+    };
+  }
+}
+</script>
+</body>
+</html>
